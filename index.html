@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0071e3">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Cash · Family Finance</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --accent: #0071e3;
+      --accent-press: #005bb8;
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --text-2: #6e6e73;
+      --line: #e5e5ea;
+      --danger: #d70015;
+      --good: #248a3d;
+      --radius: 14px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --accent: #0a84ff;
+        --accent-press: #0066cc;
+        --bg: #000000;
+        --card: #1c1c1e;
+        --text: #f5f5f7;
+        --text-2: #98989f;
+        --line: #2c2c2e;
+        --danger: #ff453a;
+        --good: #30d158;
+      }
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; }
+    body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    [hidden] { display: none !important; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    input, textarea { font: inherit; color: inherit; }
+
+    .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+    /* Top bar */
+    .bar {
+      position: sticky; top: 0; z-index: 10;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+      padding-top: env(safe-area-inset-top);
+    }
+    .bar-inner { display: flex; align-items: center; gap: 8px; height: 52px; }
+    .bar-title { font-size: 20px; font-weight: 700; letter-spacing: -.02em; flex: 1; }
+    .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); }
+    .icon-btn:active { background: var(--line); }
+    .icon-btn svg { width: 22px; height: 22px; }
+    .icon-btn:disabled { color: var(--line); }
+
+    /* Month summary card */
+    .summary { background: var(--card); border-radius: var(--radius); padding: 14px 8px; display: flex; align-items: center; margin: 4px 0 16px; }
+    .summary-mid { flex: 1; text-align: center; }
+    .month { font-size: 15px; font-weight: 600; color: var(--text-2); }
+    .total { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .count { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+    /* Entries */
+    .day { margin-bottom: 16px; }
+    .day-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .02em; padding: 0 4px 6px; }
+    .day-head span:last-child { text-transform: none; font-variant-numeric: tabular-nums; }
+    .list { background: var(--card); border-radius: var(--radius); overflow: hidden; }
+    .entry { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-top: 1px solid var(--line); }
+    .entry:first-child { border-top: none; }
+    .entry:active { background: var(--line); }
+    .entry-main { flex: 1; min-width: 0; }
+    .entry-merchant { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .entry-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .entry-amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .empty { text-align: center; color: var(--text-2); padding: 48px 24px; line-height: 1.5; }
+    .loading { text-align: center; color: var(--text-2); padding: 48px 0; }
+
+    /* Full screen states (setup / reconnect / unsupported) */
+    .screen { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 32px 24px; max-width: 480px; margin: 0 auto; text-align: center; }
+    .screen .logo { width: 72px; height: 72px; border-radius: 18px; margin: 0 auto 8px; }
+    .screen h1 { font-size: 26px; letter-spacing: -.02em; }
+    .screen p { color: var(--text-2); line-height: 1.5; }
+
+    /* Buttons */
+    .btn { height: 50px; border-radius: 12px; padding: 0 20px; font-weight: 600; font-size: 17px; }
+    .btn.primary { background: var(--accent); color: #fff; }
+    .btn.primary:active { background: var(--accent-press); }
+    .btn.secondary { background: var(--line); color: var(--text); }
+    .btn.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+    .btn:disabled { opacity: .5; }
+    .link { color: var(--accent); font-weight: 500; padding: 8px; }
+
+    .fab {
+      position: fixed; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 20;
+      width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: #fff;
+      display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0, 113, 227, .4);
+    }
+    .fab:active { background: var(--accent-press); transform: scale(.96); }
+    .fab svg { width: 28px; height: 28px; }
+
+    /* Bottom sheets (native <dialog>; Android back closes them) */
+    dialog.sheet {
+      margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92vh;
+      border: none; border-radius: 20px 20px 0 0; background: var(--card); color: var(--text);
+      padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+    }
+    dialog.sheet::backdrop { background: rgba(0, 0, 0, .4); }
+    dialog.sheet[open] { animation: up .22s ease-out; }
+    @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sheet-head h2 { font-size: 20px; letter-spacing: -.01em; }
+
+    .field { display: block; margin-bottom: 14px; }
+    .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+    .opt { font-weight: 400; }
+    .input {
+      width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--bg); outline: none; font-size: 17px;
+    }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+    textarea.input { resize: none; }
+    .input.amount { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+    .error { color: var(--danger); font-size: 14px; margin: -4px 0 12px; }
+    .sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .sheet-actions .btn { flex: 1; }
+    .meta { font-size: 13px; color: var(--text-2); line-height: 1.5; margin-bottom: 14px; word-break: break-word; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: #1d1d1f; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px;
+      max-width: calc(100% - 32px); z-index: 100; box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+    }
+    .toast.bad { background: var(--danger); }
+  </style>
+</head>
+<body>
+
+  <!-- Browser can't write to the file system -->
+  <section id="unsupportedScreen" class="screen" hidden>
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>Browser not supported</h1>
+    <p>This app saves your cash entries as CSV files in a folder on the phone. That needs a browser with the
+      File System Access API: Chrome 132 or newer on Android, or Chrome / Edge on a computer.</p>
+  </section>
+
+  <!-- First run: pick the folder -->
+  <section id="setupScreen" class="screen" hidden>
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>Cash entries</h1>
+    <p>Choose the folder to keep your cash entries in. Each month is saved as its own CSV file
+      (e.g. <strong>2026-12.csv</strong>). Pick a folder your sync app copies to the computer's
+      <strong>csv-inbox</strong>.</p>
+    <button class="btn primary" id="pickBtn">Choose folder</button>
+  </section>
+
+  <!-- Later runs: the browser needs permission again -->
+  <section id="reconnectScreen" class="screen" hidden>
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>Allow access</h1>
+    <p>Allow access to <strong id="reconnectName"></strong> again to read and save your cash entries.</p>
+    <button class="btn primary" id="reconnectBtn">Allow access</button>
+    <button class="link" id="pickOtherBtn">Choose a different folder</button>
+  </section>
+
+  <!-- Main screen -->
+  <main id="mainScreen" hidden>
+    <header class="bar">
+      <div class="wrap bar-inner">
+        <div class="bar-title">Cash</div>
+        <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="summary">
+        <button class="icon-btn" id="prevMonth" aria-label="Previous month">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="summary-mid">
+          <div class="month" id="monthLabel"></div>
+          <div class="total" id="monthTotal"></div>
+          <div class="count" id="monthCount"></div>
+        </div>
+        <button class="icon-btn" id="nextMonth" aria-label="Next month">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div id="entries"></div>
+    </div>
+
+    <button class="fab" id="addBtn" aria-label="Add cash entry">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </main>
+
+  <!-- Add / edit sheet -->
+  <dialog class="sheet" id="entrySheet">
+    <div class="grabber"></div>
+    <form id="entryForm" novalidate>
+      <div class="sheet-head">
+        <h2 id="sheetTitle">Add cash spend</h2>
+        <button type="button" class="link" data-close>Cancel</button>
+      </div>
+      <label class="field">
+        <span class="field-label">Amount (LKR)</span>
+        <input class="input amount" id="fAmount" inputmode="decimal" autocomplete="off" placeholder="0.00">
+      </label>
+      <label class="field">
+        <span class="field-label">Merchant</span>
+        <input class="input" id="fMerchant" list="merchantList" autocomplete="off" autocapitalize="words" maxlength="100" placeholder="e.g. Pola, Three-wheeler">
+      </label>
+      <label class="field">
+        <span class="field-label">Details <span class="opt">(optional)</span></span>
+        <textarea class="input" id="fDetails" rows="2" maxlength="500" autocapitalize="sentences"></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">Date &amp; time</span>
+        <input class="input" id="fDate" type="datetime-local">
+      </label>
+      <p class="error" id="formError" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn danger" id="deleteBtn" hidden>Delete</button>
+        <button type="submit" class="btn primary" id="saveBtn">Save</button>
+      </div>
+    </form>
+    <datalist id="merchantList"></datalist>
+  </dialog>
+
+  <!-- Settings sheet -->
+  <dialog class="sheet" id="settingsSheet">
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>Settings</h2>
+      <button type="button" class="link" data-close>Done</button>
+    </div>
+    <label class="field">
+      <span class="field-label">Your name <span class="opt">(saved in the member column)</span></span>
+      <input class="input" id="sMember" autocomplete="off" maxlength="40" autocapitalize="words">
+    </label>
+    <div class="field">
+      <span class="field-label">Folder</span>
+      <p class="meta" id="sFolder"></p>
+      <button class="btn secondary" id="changeFolderBtn" style="width:100%">Choose a different folder</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    'use strict';
+
+    // ---------- CSV ----------
+    // One file per month (YYYY-MM.csv), holding the full current state of that month.
+    // `id` is stable across edits so the importer can upsert, and treat ids missing from a file as deleted.
+    const COLUMNS = ['id', 'date', 'amount', 'currency', 'merchant', 'details', 'member', 'created_at', 'updated_at'];
+    const CURRENCY = 'LKR';
+    const MONTH_FILE = /^(\d{4}-\d{2})\.csv$/;
+
+    function csvField(v) {
+      const s = v == null ? '' : String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function toCsv(rows) {
+      const lines = [COLUMNS.join(',')];
+      for (const r of rows) lines.push(COLUMNS.map(c => csvField(r[c])).join(','));
+      return lines.join('\r\n') + '\r\n';
+    }
+
+    function parseCsv(text) {
+      text = text.replace(/^﻿/, '');
+      const rows = [];
+      let row = [], field = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+          } else field += c;
+        } else if (c === '"') quoted = true;
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\r' || c === '\n') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(field); rows.push(row); row = []; field = '';
+        } else field += c;
+      }
+      if (field !== '' || row.length) { row.push(field); rows.push(row); }
+
+      const nonEmpty = rows.filter(r => !(r.length === 1 && r[0].trim() === ''));
+      if (!nonEmpty.length) return [];
+      const head = nonEmpty[0].map(h => h.trim());
+      return nonEmpty.slice(1)
+        .map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])))
+        .filter(r => r.id);
+    }
+
+    // ---------- Dates & money ----------
+    const pad = n => String(n).padStart(2, '0');
+    // Local time as "YYYY-MM-DD HH:MM:SS" (the Laravel app works in local Sri Lanka time).
+    const localStamp = (d = new Date()) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    const thisMonth = () => localStamp().slice(0, 7);
+    const toInputValue = stamp => stamp.slice(0, 16).replace(' ', 'T');
+    const fromInputValue = v => v.replace('T', ' ') + (v.length === 16 ? ':00' : '');
+    const parseStamp = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13) || 0, +s.slice(14, 16) || 0);
+    function shiftMonth(ym, delta) {
+      const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + delta, 1);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    }
+    const monthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const dayName = ymd => parseStamp(ymd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const timeOf = stamp => parseStamp(stamp).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+    const money = n => 'Rs ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // ---------- IndexedDB (keeps the folder handle between visits) ----------
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('family-finance-cash', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('kv');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function kvGet(key) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const req = db.transaction('kv').objectStore('kv').get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function kvSet(key, value) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ---------- Folder access ----------
+    let dir = null;
+
+    async function readMonth(ym) {
+      try {
+        const file = await (await dir.getFileHandle(ym + '.csv')).getFile();
+        return parseCsv(await file.text());
+      } catch (e) {
+        if (e.name === 'NotFoundError') return [];
+        throw e;
+      }
+    }
+
+    async function writeMonth(ym, rows) {
+      rows.sort((a, b) => a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at));
+      const handle = await dir.getFileHandle(ym + '.csv', { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(toCsv(rows));
+      await writable.close();
+    }
+
+    // Always re-read the file before changing it: the sync app may have touched it since it was loaded.
+    async function upsertEntry(entry, previousMonth) {
+      const ym = entry.date.slice(0, 7);
+      const rows = await readMonth(ym);
+      const i = rows.findIndex(r => r.id === entry.id);
+      if (i >= 0) rows[i] = entry; else rows.push(entry);
+      await writeMonth(ym, rows);
+      // Date moved to another month: remove it from the old file only after the new one is written.
+      if (previousMonth && previousMonth !== ym) {
+        const old = await readMonth(previousMonth);
+        await writeMonth(previousMonth, old.filter(r => r.id !== entry.id));
+      }
+    }
+
+    async function deleteEntry(entry) {
+      const ym = entry.date.slice(0, 7);
+      const rows = await readMonth(ym);
+      await writeMonth(ym, rows.filter(r => r.id !== entry.id));
+    }
+
+    async function hasPermission(handle, ask) {
+      const opts = { mode: 'readwrite' };
+      if ((await handle.queryPermission(opts)) === 'granted') return true;
+      return ask ? (await handle.requestPermission(opts)) === 'granted' : false;
+    }
+
+    // ---------- UI ----------
+    const $ = id => document.getElementById(id);
+    const screens = ['unsupportedScreen', 'setupScreen', 'reconnectScreen', 'mainScreen'];
+    const show = id => screens.forEach(s => { $(s).hidden = s !== id; });
+
+    let month = thisMonth();
+    let entries = [];
+    let editing = null;
+    let saving = false;
+    const merchants = new Map(); // lower-case name -> { name, count }
+
+    function toast(message, bad = false) {
+      const t = $('toast');
+      t.textContent = message;
+      t.className = 'toast' + (bad ? ' bad' : '');
+      t.hidden = false;
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => { t.hidden = true; }, bad ? 5000 : 2200);
+    }
+
+    function handleError(e) {
+      console.error(e);
+      if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+        $('reconnectName').textContent = dir ? dir.name : 'the folder';
+        show('reconnectScreen');
+        return;
+      }
+      toast((e && e.message) || 'Something went wrong', true);
+    }
+
+    function addMerchant(name) {
+      const key = name.trim().toLowerCase();
+      if (!key) return;
+      const m = merchants.get(key);
+      if (m) m.count++; else merchants.set(key, { name: name.trim(), count: 1 });
+    }
+
+    function renderMerchantList() {
+      const list = $('merchantList');
+      list.replaceChildren(...[...merchants.values()]
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+        .slice(0, 200)
+        .map(m => Object.assign(document.createElement('option'), { value: m.name })));
+    }
+
+    // Read every month file once to build the merchant suggestions.
+    async function loadMerchants() {
+      merchants.clear();
+      for await (const [name, handle] of dir.entries()) {
+        if (handle.kind !== 'file' || !MONTH_FILE.test(name)) continue;
+        const rows = parseCsv(await (await handle.getFile()).text());
+        rows.forEach(r => addMerchant(r.merchant));
+      }
+      renderMerchantList();
+    }
+
+    async function loadMonth() {
+      $('monthLabel').textContent = monthName(month);
+      $('nextMonth').disabled = month >= thisMonth();
+      entries = await readMonth(month);
+      render();
+    }
+
+    function render() {
+      const total = entries.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      $('monthTotal').textContent = money(total);
+      $('monthCount').textContent = entries.length === 1 ? '1 entry' : `${entries.length} entries`;
+
+      const box = $('entries');
+      if (!entries.length) {
+        box.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.textContent = `No cash entries for ${monthName(month)}. Tap + to add one.`;
+        box.append(p);
+        return;
+      }
+
+      const byDay = new Map();
+      [...entries].sort((a, b) => b.date.localeCompare(a.date)).forEach(e => {
+        const day = e.date.slice(0, 10);
+        if (!byDay.has(day)) byDay.set(day, []);
+        byDay.get(day).push(e);
+      });
+
+      const sections = [];
+      for (const [day, list] of byDay) {
+        const section = document.createElement('section');
+        section.className = 'day';
+        const head = document.createElement('div');
+        head.className = 'day-head';
+        const dayTotal = list.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+        head.append(Object.assign(document.createElement('span'), { textContent: dayName(day) }),
+                    Object.assign(document.createElement('span'), { textContent: money(dayTotal) }));
+        const items = document.createElement('div');
+        items.className = 'list';
+        for (const e of list) {
+          const btn = document.createElement('button');
+          btn.className = 'entry';
+          btn.type = 'button';
+          const main = document.createElement('div');
+          main.className = 'entry-main';
+          main.append(
+            Object.assign(document.createElement('div'), { className: 'entry-merchant', textContent: e.merchant }),
+            Object.assign(document.createElement('div'), { className: 'entry-sub', textContent: timeOf(e.date) + (e.details ? ' · ' + e.details : '') }),
+          );
+          btn.append(main, Object.assign(document.createElement('div'), { className: 'entry-amount', textContent: money(e.amount) }));
+          btn.addEventListener('click', () => openEntry(e));
+          items.append(btn);
+        }
+        section.append(head, items);
+        sections.push(section);
+      }
+      box.replaceChildren(...sections);
+    }
+
+    function openEntry(entry) {
+      editing = entry;
+      $('sheetTitle').textContent = entry ? 'Edit cash spend' : 'Add cash spend';
+      $('fAmount').value = entry ? entry.amount : '';
+      $('fMerchant').value = entry ? entry.merchant : '';
+      $('fDetails').value = entry ? entry.details : '';
+      // New entries default to now, or the 1st of the month being viewed if it is a past month.
+      $('fDate').value = toInputValue(entry ? entry.date : (month === thisMonth() ? localStamp() : month + '-01 12:00:00'));
+      $('deleteBtn').hidden = !entry;
+      $('formError').hidden = true;
+      $('entrySheet').showModal();
+      if (!entry) setTimeout(() => $('fAmount').focus(), 50);
+    }
+
+    function formError(message) {
+      $('formError').textContent = message;
+      $('formError').hidden = false;
+    }
+
+    async function saveForm(ev) {
+      ev.preventDefault();
+      if (saving) return;
+
+      const rawAmount = $('fAmount').value.replace(/[,\s]/g, '').replace(/^rs\.?/i, '');
+      const amount = Number(rawAmount);
+      const merchant = $('fMerchant').value.trim().replace(/\s+/g, ' ');
+      const details = $('fDetails').value.trim();
+      const dateValue = $('fDate').value;
+
+      if (!rawAmount || !/^\d+(\.\d{1,2})?$/.test(rawAmount) || !(amount > 0)) return formError('Enter an amount, e.g. 1250 or 1250.50.');
+      if (amount > 99999999) return formError('That amount looks too large.');
+      if (!merchant) return formError('Enter who you paid.');
+      if (!dateValue) return formError('Pick the date and time.');
+
+      const now = localStamp();
+      const entry = {
+        id: editing ? editing.id : crypto.randomUUID(),
+        date: fromInputValue(dateValue),
+        amount: amount.toFixed(2),
+        currency: CURRENCY,
+        merchant,
+        details,
+        member: localStorage.getItem('member') || '',
+        created_at: editing ? editing.created_at : now,
+        updated_at: now,
+      };
+
+      saving = true;
+      $('saveBtn').disabled = true;
+      try {
+        await upsertEntry(entry, editing ? editing.date.slice(0, 7) : null);
+        addMerchant(merchant);
+        renderMerchantList();
+        $('entrySheet').close();
+        month = entry.date.slice(0, 7);
+        await loadMonth();
+        toast(editing ? 'Saved' : 'Added ' + money(entry.amount));
+      } catch (e) {
+        handleError(e);
+      } finally {
+        saving = false;
+        $('saveBtn').disabled = false;
+      }
+    }
+
+    async function removeEditing() {
+      if (!editing || saving) return;
+      if (!confirm(`Delete ${editing.merchant} (${money(editing.amount)})?`)) return;
+      saving = true;
+      try {
+        await deleteEntry(editing);
+        $('entrySheet').close();
+        await loadMonth();
+        toast('Deleted');
+      } catch (e) {
+        handleError(e);
+      } finally {
+        saving = false;
+      }
+    }
+
+    function openSettings() {
+      $('sMember').value = localStorage.getItem('member') || '';
+      $('sFolder').textContent = dir ? `${dir.name} · files are named YYYY-MM.csv` : 'No folder';
+      $('settingsSheet').showModal();
+    }
+
+    async function pickFolder() {
+      let handle;
+      try {
+        handle = await window.showDirectoryPicker({ id: 'family-finance-cash', mode: 'readwrite' });
+      } catch (e) {
+        if (e.name !== 'AbortError') handleError(e);
+        return;
+      }
+      dir = handle;
+      await kvSet('dir', handle);
+      $('settingsSheet').open && $('settingsSheet').close();
+      await openMain();
+    }
+
+    async function openMain() {
+      show('mainScreen');
+      $('entries').innerHTML = '<p class="loading">Loading…</p>';
+      try {
+        await loadMonth();
+        await loadMerchants();
+      } catch (e) {
+        handleError(e);
+      }
+    }
+
+    async function boot() {
+      if (!('showDirectoryPicker' in window)) return show('unsupportedScreen');
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+      try {
+        dir = await kvGet('dir');
+      } catch (e) {
+        dir = null;
+      }
+      if (!dir) return show('setupScreen');
+      if (await hasPermission(dir, false)) return openMain();
+      $('reconnectName').textContent = dir.name;
+      show('reconnectScreen');
+    }
+
+    // ---------- Events ----------
+    $('pickBtn').addEventListener('click', pickFolder);
+    $('pickOtherBtn').addEventListener('click', pickFolder);
+    $('changeFolderBtn').addEventListener('click', pickFolder);
+    $('reconnectBtn').addEventListener('click', async () => {
+      try {
+        if (await hasPermission(dir, true)) await openMain();
+        else toast('Access was not allowed', true);
+      } catch (e) {
+        handleError(e);
+      }
+    });
+    $('addBtn').addEventListener('click', () => openEntry(null));
+    $('settingsBtn').addEventListener('click', openSettings);
+    $('entryForm').addEventListener('submit', saveForm);
+    $('deleteBtn').addEventListener('click', removeEditing);
+    $('sMember').addEventListener('change', e => localStorage.setItem('member', e.target.value.trim()));
+    $('prevMonth').addEventListener('click', () => { month = shiftMonth(month, -1); loadMonth().catch(handleError); });
+    $('nextMonth').addEventListener('click', () => { month = shiftMonth(month, 1); loadMonth().catch(handleError); });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+    document.querySelectorAll('dialog.sheet').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+    // Pick up changes made by the sync app while the app was in the background.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !$('mainScreen').hidden && !$('entrySheet').open) loadMonth().catch(handleError);
+    });
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    boot();
+  </script>
+</body>
+</html>
